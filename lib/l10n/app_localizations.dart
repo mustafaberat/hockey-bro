@@ -201,7 +201,7 @@ abstract class AppLocalizations {
   /// No description provided for @rematch.
   ///
   /// In en, this message translates to:
-  /// **'Rematch'**
+  /// **'Rematch!'**
   String get rematch;
 
   /// No description provided for @home.
@@ -423,7 +423,7 @@ abstract class AppLocalizations {
   /// No description provided for @youWinShout.
   ///
   /// In en, this message translates to:
-  /// **'YOU WIN!'**
+  /// **'You won!'**
   String get youWinShout;
 
   /// No description provided for @closeOne.
@@ -443,6 +443,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bot'**
   String get bot;
+
+  /// No description provided for @you.
+  ///
+  /// In en, this message translates to:
+  /// **'YOU'**
+  String get you;
+
+  /// No description provided for @botLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'BOT'**
+  String get botLabel;
+
+  /// No description provided for @champion.
+  ///
+  /// In en, this message translates to:
+  /// **'Champion!'**
+  String get champion;
+
+  /// No description provided for @botWonCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'The bot won'**
+  String get botWonCaption;
+
+  /// No description provided for @pauseScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue {blue} – {red} Red'**
+  String pauseScore(int blue, int red);
+
+  /// No description provided for @howToDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag your mallet.'**
+  String get howToDrag;
+
+  /// No description provided for @howToPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Push the puck to the other goal.'**
+  String get howToPush;
+
+  /// No description provided for @stepDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag'**
+  String get stepDrag;
+
+  /// No description provided for @stepPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Push'**
+  String get stepPush;
+
+  /// No description provided for @vsBotBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Vs bot · {level}'**
+  String vsBotBadge(String level);
+
+  /// No description provided for @vs.
+  ///
+  /// In en, this message translates to:
+  /// **'VS'**
+  String get vs;
 }
 
 class _AppLocalizationsDelegate

@@ -1,17 +1,16 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../analytics/analytics_events.dart';
 import '../analytics/analytics_service.dart';
 import '../app_scope.dart';
 import '../components/banner_slot.dart';
-import '../components/comic.dart';
+import '../components/image_button.dart';
+import '../components/nine_slice.dart';
+import '../components/notebook_bg.dart';
 import '../engine/robot.dart';
-import '../engine/table.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/game_theme.dart';
-import '../theme/table_painter.dart';
+import '../theme/sticker_assets.dart';
 import 'how_to_play_screen.dart';
 import 'match_screen.dart';
 import 'settings_screen.dart';
@@ -32,7 +31,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openFirstHowTo());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final path in StickerAssets.precache) {
+        precacheImage(AssetImage(path), context);
+      }
+      _openFirstHowTo();
+    });
   }
 
   void _openFirstHowTo() {
@@ -73,81 +77,181 @@ class _HomeScreenState extends State<HomeScreen> {
     final settings = AppScope.of(context).settings;
     return Scaffold(
       backgroundColor: theme.background,
-      body: DottedBackground(
+      body: NotebookBackground(
         child: SafeArea(
           child: Column(
             children: [
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Spacer(),
-                      _Logo(
-                        top: l10n.logoTop,
-                        bottom: l10n.logoBottom,
-                        note: l10n.slogan,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final hScale = (box.maxHeight / 640).clamp(0.72, 1.0);
+                    final wScale = (box.maxWidth / 360).clamp(0.75, 1.1);
+                    final scale = hScale < wScale ? hScale : wScale;
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        16 * wScale,
+                        4 * scale,
+                        16 * wScale,
+                        4 * scale,
                       ),
-                      const Expanded(flex: 5, child: _Hero()),
-                      _ModeButton(
-                        title: l10n.onePlayer,
-                        subtitle: l10n.onePlayerHint,
-                        icon: Icons.smart_toy_rounded,
-                        color: theme.red,
-                        onPressed: () => _play(difficulty: settings.difficulty),
-                      ),
-                      const SizedBox(height: 8),
-                      _DifficultyPicker(
-                        value: settings.difficulty,
-                        labels: {
-                          Difficulty.easy: l10n.easy,
-                          Difficulty.normal: l10n.normal,
-                          Difficulty.hard: l10n.hard,
-                        },
-                        onChanged: settings.setDifficulty,
-                      ),
-                      const SizedBox(height: 10),
-                      _ModeButton(
-                        title: l10n.twoPlayers,
-                        subtitle: l10n.twoPlayersHint,
-                        icon: Icons.people_alt_rounded,
-                        color: theme.blue,
-                        onPressed: () => _play(),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: ComicButton(
-                              label: l10n.settings,
-                              icon: Icons.settings_rounded,
-                              height: 40,
-                              fontSize: 15,
-                              onPressed: () {
-                                AnalyticsService.instance.logSettingsOpen();
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const SettingsScreen(),
-                                  ),
-                                );
-                              },
+                          Semantics(
+                            label: '${l10n.logoTop} ${l10n.logoBottom}',
+                            child: Center(
+                              child: Image.asset(
+                                StickerAssets.logoHockeybro,
+                                height: 88 * scale,
+                                fit: BoxFit.contain,
+                                gaplessPlayback: true,
+                                filterQuality: FilterQuality.medium,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ComicButton(
-                              label: l10n.howToPlay,
-                              icon: Icons.help_outline_rounded,
-                              height: 40,
-                              fontSize: 15,
-                              onPressed: _howTo,
+                          SizedBox(height: 4 * scale),
+                          Text(
+                            l10n.slogan,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.body(
+                              12 * scale,
+                              weight: FontWeight.w600,
+                              color: theme.ink,
                             ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: Image.asset(
+                                StickerAssets.mascotDuo,
+                                height: double.infinity,
+                                fit: BoxFit.contain,
+                                gaplessPlayback: true,
+                                filterQuality: FilterQuality.medium,
+                              ),
+                            ),
+                          ),
+                          _ModeButton(
+                            title: l10n.onePlayer,
+                            subtitle: l10n.onePlayerHint,
+                            iconAsset: StickerAssets.iconRobot,
+                            red: true,
+                            height: (58 * scale).clamp(48.0, 64.0),
+                            onPressed: () =>
+                                _play(difficulty: settings.difficulty),
+                          ),
+                          SizedBox(height: 6 * scale),
+                          _DifficultyPicker(
+                            value: settings.difficulty,
+                            labels: {
+                              Difficulty.easy: l10n.easy,
+                              Difficulty.normal: l10n.normal,
+                              Difficulty.hard: l10n.hard,
+                            },
+                            height: (40 * scale).clamp(36.0, 44.0),
+                            onChanged: settings.setDifficulty,
+                          ),
+                          SizedBox(height: 6 * scale),
+                          _ModeButton(
+                            title: l10n.twoPlayers,
+                            subtitle: l10n.twoPlayersHint,
+                            iconAsset: StickerAssets.iconPeople,
+                            red: false,
+                            height: (58 * scale).clamp(48.0, 64.0),
+                            onPressed: () => _play(),
+                          ),
+                          SizedBox(height: 6 * scale),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ImageButton(
+                                  normal: StickerAssets.btnPillSmCream,
+                                  pressed: StickerAssets.btnPillSmCreamPressed,
+                                  onPressed: () {
+                                    AnalyticsService.instance.logSettingsOpen();
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => const SettingsScreen(),
+                                      ),
+                                    );
+                                  },
+                                  height: (40 * scale).clamp(36.0, 44.0),
+                                  centerSlice: StickerAssets.pillSmSlice,
+                                  contentPadding: StickerAssets.pillSmPad,
+                                  pressedContentPadding:
+                                      StickerAssets.pillSmPressedPad,
+                                  semanticLabel: l10n.settings,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Image.asset(
+                                        StickerAssets.iconGear,
+                                        width: 15 * scale,
+                                        height: 15 * scale,
+                                        gaplessPlayback: true,
+                                      ),
+                                      SizedBox(width: 5 * scale),
+                                      Flexible(
+                                        child: Text(
+                                          l10n.settings,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.body(
+                                            13 * scale,
+                                            weight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 8 * scale),
+                              Expanded(
+                                child: ImageButton(
+                                  normal: StickerAssets.btnPillSmCream,
+                                  pressed: StickerAssets.btnPillSmCreamPressed,
+                                  onPressed: _howTo,
+                                  height: (40 * scale).clamp(36.0, 44.0),
+                                  centerSlice: StickerAssets.pillSmSlice,
+                                  contentPadding: StickerAssets.pillSmPad,
+                                  pressedContentPadding:
+                                      StickerAssets.pillSmPressedPad,
+                                  semanticLabel: l10n.howToPlay,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Image.asset(
+                                        StickerAssets.iconQuestion,
+                                        width: 14 * scale,
+                                        height: 14 * scale,
+                                        gaplessPlayback: true,
+                                      ),
+                                      SizedBox(width: 5 * scale),
+                                      Flexible(
+                                        child: Text(
+                                          l10n.howToPlay,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.body(
+                                            13 * scale,
+                                            weight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
               if (!widget.storeShot) const BannerSlot(),
@@ -159,179 +263,88 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo({required this.top, required this.bottom, this.note});
-
-  final String top;
-  final String bottom;
-  final String? note;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: OutlinedText(top, size: 52, color: theme.red),
-        ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: OutlinedText(bottom, size: 44, color: theme.blue),
-        ),
-        if (note case final note?) ...[
-          const SizedBox(height: 4),
-          Text(
-            note,
-            style: theme.body(11, color: theme.subtle, weight: FontWeight.w600),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Two mallets and the puck, drawn with the rink painters.
-class _Hero extends StatelessWidget {
-  const _Hero();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
-    return ExcludeSemantics(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _HeroPainter(theme),
-          child: const SizedBox.expand(),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroPainter extends CustomPainter {
-  const _HeroPainter(this.theme);
-
-  final GameTheme theme;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = math.min(size.height * 0.3, size.width * 0.11);
-    if (r < 8) return;
-    final c = size.center(Offset.zero);
-    paintMallet(canvas, c + Offset(-r * 2.3, -r * 0.15), r, Side.blue, theme);
-    paintPuck(canvas, c + Offset(0, -r * 0.35), r * 0.62, theme);
-    paintMallet(canvas, c + Offset(r * 2.3, r * 0.2), r, Side.red, theme);
-  }
-
-  @override
-  bool shouldRepaint(_HeroPainter oldDelegate) => oldDelegate.theme != theme;
-}
-
-class _ModeButton extends StatefulWidget {
+class _ModeButton extends StatelessWidget {
   const _ModeButton({
     required this.title,
     required this.subtitle,
-    required this.icon,
-    required this.color,
+    required this.iconAsset,
+    required this.red,
     required this.onPressed,
+    required this.height,
   });
 
   final String title;
   final String subtitle;
-  final IconData icon;
-  final Color color;
+  final String iconAsset;
+  final bool red;
   final VoidCallback onPressed;
-
-  @override
-  State<_ModeButton> createState() => _ModeButtonState();
-}
-
-class _ModeButtonState extends State<_ModeButton> {
-  var _down = false;
-
-  void _set(bool down) {
-    if (_down != down) setState(() => _down = down);
-  }
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final theme = GameThemeScope.of(context);
-    final shadow = theme.shadow * 1.3;
-    final sink = _down ? shadow : 0.0;
-    return Semantics(
-      button: true,
-      label: '${widget.title}. ${widget.subtitle}',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _set(true),
-        onTapUp: (_) => _set(false),
-        onTapCancel: () => _set(false),
-        onTap: widget.onPressed,
-        child: Padding(
-          padding: EdgeInsets.only(top: sink, bottom: shadow - sink),
-          child: Container(
-            height: 60,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: widget.color,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: theme.ink, width: theme.outline),
-              boxShadow: _down
-                  ? null
-                  : [BoxShadow(color: theme.ink, offset: Offset(0, shadow))],
-            ),
-            child: Row(
+    return ImageButton(
+      normal: red ? StickerAssets.btnPillRed : StickerAssets.btnPillBlue,
+      pressed: red
+          ? StickerAssets.btnPillRedPressed
+          : StickerAssets.btnPillBluePressed,
+      onPressed: onPressed,
+      height: height,
+      centerSlice: StickerAssets.pillSlice,
+      contentPadding: StickerAssets.pillPad,
+      pressedContentPadding: StickerAssets.pillPressedPad,
+      semanticLabel: '$title. $subtitle',
+      child: Row(
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Image.asset(
+                StickerAssets.iconCircle,
+                width: height * 0.55,
+                height: height * 0.55,
+                gaplessPlayback: true,
+              ),
+              Image.asset(
+                iconAsset,
+                width: height * 0.28,
+                height: height * 0.28,
+                color: Colors.white,
+                colorBlendMode: BlendMode.srcIn,
+                gaplessPlayback: true,
+              ),
+            ],
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: theme.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: theme.ink,
-                      width: theme.outline * 0.8,
-                    ),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.body(
+                    height * 0.34,
+                    color: Colors.white,
+                    weight: FontWeight.w900,
                   ),
-                  child: Icon(widget.icon, color: theme.ink, size: 24),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme
-                            .display(22, color: Colors.white)
-                            .copyWith(
-                              shadows: [
-                                Shadow(
-                                  color: theme.ink,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                      ),
-                      Text(
-                        widget.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.body(12.5, color: Colors.white),
-                      ),
-                    ],
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.body(
+                    height * 0.2,
+                    color: Colors.white,
+                    weight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -342,23 +355,22 @@ class _DifficultyPicker extends StatelessWidget {
     required this.value,
     required this.labels,
     required this.onChanged,
+    required this.height,
   });
 
   final Difficulty value;
   final Map<Difficulty, String> labels;
   final ValueChanged<Difficulty> onChanged;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final theme = GameThemeScope.of(context);
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: theme.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.ink, width: theme.outline * 0.8),
-      ),
+    return NineSlice(
+      asset: StickerAssets.panelRow,
+      centerSlice: StickerAssets.panelRowSlice,
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: Row(
         children: [
           for (final level in Difficulty.values)
@@ -371,35 +383,35 @@ class _DifficultyPicker extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(level),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    alignment: Alignment.center,
-                    decoration: level == value
-                        ? BoxDecoration(
-                            color: theme.red,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: theme.ink, width: 2),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: level == value
+                        ? NineSlice(
+                            asset: StickerAssets.segSelected,
+                            centerSlice: StickerAssets.segSlice,
+                            child: Center(
+                              child: Text(
+                                labels[level]!,
+                                maxLines: 1,
+                                style: theme.body(
+                                  height * 0.36,
+                                  color: Colors.white,
+                                  weight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
                           )
-                        : const BoxDecoration(),
-                    child: Text(
-                      labels[level]!,
-                      maxLines: 1,
-                      style: theme
-                          .display(
-                            16,
-                            color: level == value ? Colors.white : theme.subtle,
-                          )
-                          .copyWith(
-                            shadows: level == value
-                                ? [
-                                    Shadow(
-                                      color: theme.ink,
-                                      offset: const Offset(0, 1.5),
-                                    ),
-                                  ]
-                                : null,
+                        : Center(
+                            child: Text(
+                              labels[level]!,
+                              maxLines: 1,
+                              style: theme.body(
+                                height * 0.36,
+                                color: theme.ink.withValues(alpha: 0.55),
+                                weight: FontWeight.w900,
+                              ),
+                            ),
                           ),
-                    ),
                   ),
                 ),
               ),

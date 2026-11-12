@@ -8,10 +8,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../components/comic.dart';
-import '../components/confetti.dart';
+import '../components/image_button.dart';
 import '../engine/table.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/game_theme.dart';
+import '../theme/sticker_assets.dart';
+import '../theme/sticker_images.dart';
 import '../theme/table_painter.dart';
 
 /// Two stacked halves. The [top] half is turned 180° so the top player
@@ -57,7 +59,6 @@ String sideName(AppLocalizations l10n, Side side, {required bool vsBot}) {
 }
 
 /// "GOL!" burst with confetti. Stays until [onBringPuck] is tapped.
-/// A winning goal passes a null callback and the match screen moves on.
 class GoalOverlay extends StatefulWidget {
   const GoalOverlay({
     required this.scorer,
@@ -103,88 +104,76 @@ class _GoalOverlayState extends State<GoalOverlay>
     super.dispose();
   }
 
-  Widget _banner(BuildContext context, Side reader) {
+  Widget _banner(BuildContext context, Side reader, {required bool goldBurst}) {
     final theme = GameThemeScope.of(context);
     final l10n = AppLocalizations.of(context);
     final mine = reader == Side.blue ? widget.blue : widget.red;
     final theirs = reader == Side.blue ? widget.red : widget.blue;
+    final shoutColor = goldBurst ? Colors.white : theme.red;
     return LayoutBuilder(
       builder: (context, box) {
-        final w = box.maxWidth.clamp(200.0, 340.0);
-        final h = (w * 0.42).clamp(0.0, box.maxHeight - 40);
+        final w = box.maxWidth.clamp(160.0, 340.0);
+        final h = box.maxHeight;
+        final burstH = (h * 0.55).clamp(80.0, w * 0.42);
+        final shout = (burstH * 0.55).clamp(36.0, 64.0);
         return ScaleTransition(
           scale: _pop,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: w,
-                height: h,
-                child: CustomPaint(
-                  painter: StarBurstPainter(
-                    fill: theme.card,
-                    ink: theme.ink,
-                    outline: theme.outline,
-                  ),
-                  child: Center(
-                    child: FittedBox(
-                      child: OutlinedText(
-                        l10n.goalShout,
-                        size: w * 0.22,
-                        color: theme.gold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Transform.translate(
-                offset: Offset(0, -h * 0.12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.side(widget.scorer),
-                    borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: theme.ink, width: theme.outline),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.ink,
-                        offset: Offset(0, theme.shadow * 0.8),
-                      ),
-                    ],
-                  ),
-                  child: Text.rich(
-                    TextSpan(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: w, maxHeight: h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: w * 0.85,
+                    height: burstH,
+                    child: Stack(
+                      alignment: Alignment.center,
                       children: [
-                        TextSpan(
-                          text: l10n.scoredBy(
-                            sideName(l10n, widget.scorer, vsBot: widget.vsBot),
-                          ),
+                        Image.asset(
+                          goldBurst
+                              ? StickerAssets.burstGold
+                              : StickerAssets.burstWhite,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
                         ),
-                        TextSpan(
-                          text: '  $mine',
-                          style: TextStyle(color: theme.gold),
+                        OutlinedText(
+                          l10n.goalShout,
+                          size: shout,
+                          color: shoutColor,
+                          strokeColor: theme.ink,
+                          fontFamily: theme.numberFont,
+                          stroke: 5,
                         ),
-                        const TextSpan(text: ' – '),
-                        TextSpan(text: '$theirs'),
                       ],
                     ),
-                    style: theme
-                        .display(16, color: Colors.white)
-                        .copyWith(
-                          shadows: [
-                            Shadow(
-                              color: theme.ink,
-                              offset: const Offset(0, 1.5),
-                            ),
-                          ],
-                        ),
                   ),
-                ),
+                  if (goldBurst && reader == Side.red && h > 200)
+                    Image.asset(
+                      StickerAssets.mascotRedKick,
+                      height: (h * 0.22).clamp(40.0, 64.0),
+                      fit: BoxFit.contain,
+                      gaplessPlayback: true,
+                    ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.side(widget.scorer),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: theme.ink, width: 2),
+                    ),
+                    child: Text(
+                      '${l10n.scoredBy(sideName(l10n, widget.scorer, vsBot: widget.vsBot))}  $mine – $theirs',
+                      style: theme.body(13, color: Colors.white),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -193,25 +182,27 @@ class _GoalOverlayState extends State<GoalOverlay>
 
   @override
   Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: theme.dim.withValues(alpha: 0.18)),
+          Image.asset(
+            StickerAssets.overlayDim,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+          ),
           IgnorePointer(
-            child: CustomPaint(
-              painter: ConfettiPainter(
-                progress: _c,
-                colors: theme.confetti,
-                ink: theme.ink,
-                seed: widget.blue * 31 + widget.red,
-              ),
+            child: Image.asset(
+              StickerAssets.overlayConfettiWin,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
             ),
           ),
           MirroredHalves(
-            top: widget.vsBot ? null : _banner(context, Side.blue),
-            bottom: _banner(context, Side.red),
+            top: widget.vsBot
+                ? null
+                : _banner(context, Side.blue, goldBurst: false),
+            bottom: _banner(context, Side.red, goldBurst: true),
           ),
           if (widget.onBringPuck != null)
             Center(
@@ -227,9 +218,7 @@ class _GoalOverlayState extends State<GoalOverlay>
   }
 }
 
-/// Round button between the two goal shouts. A dashed ring spins and blinks
-/// so either player can see that the puck is the thing to tap.
-class _BringPuckButton extends StatefulWidget {
+class _BringPuckButton extends StatelessWidget {
   const _BringPuckButton({
     required this.label,
     required this.scale,
@@ -241,54 +230,20 @@ class _BringPuckButton extends StatefulWidget {
   final VoidCallback onPressed;
 
   @override
-  State<_BringPuckButton> createState() => _BringPuckButtonState();
-}
-
-class _BringPuckButtonState extends State<_BringPuckButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
-    const size = 92.0;
-    final shadow = theme.shadow;
     return ScaleTransition(
-      scale: widget.scale,
+      scale: scale,
       child: Semantics(
         button: true,
-        label: widget.label,
+        label: label,
         child: GestureDetector(
-          onTap: widget.onPressed,
+          onTap: onPressed,
           behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            width: size,
-            height: size + shadow,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: shadow),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: theme.card,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: theme.ink, width: theme.outline),
-                  boxShadow: [
-                    BoxShadow(color: theme.ink, offset: Offset(0, shadow)),
-                  ],
-                ),
-                child: CustomPaint(
-                  painter: _PuckIconPainter(theme, _spin),
-                ),
-              ),
-            ),
+          child: Image.asset(
+            StickerAssets.btnBringPuck,
+            width: 67,
+            height: 67,
+            gaplessPlayback: true,
           ),
         ),
       ),
@@ -296,48 +251,18 @@ class _BringPuckButtonState extends State<_BringPuckButton>
   }
 }
 
-class _PuckIconPainter extends CustomPainter {
-  _PuckIconPainter(this.theme, this.spin) : super(repaint: spin);
-
-  final GameTheme theme;
-  final Animation<double> spin;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final t = spin.value;
-    final blink = t < 0.55 ? 1.0 : 0.28;
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round
-      ..color = theme.ink.withValues(alpha: blink);
-    final radius = size.shortestSide * 0.4;
-    final rect = Rect.fromCircle(center: c, radius: radius);
-    const dashes = 10;
-    const sweep = math.pi * 2 / dashes * 0.55;
-    final turn = t * math.pi * 2;
-    for (var i = 0; i < dashes; i++) {
-      canvas.drawArc(rect, turn + i * math.pi * 2 / dashes, sweep, false, ring);
-    }
-    paintPuck(canvas, c, size.shortestSide * 0.24, theme);
-  }
-
-  @override
-  bool shouldRepaint(_PuckIconPainter oldDelegate) => oldDelegate.theme != theme;
-}
-
-/// Puck falling onto the center spot: large and high, then small as it lands.
-/// The shadow stays on the ice and darkens as the puck arrives.
+/// Puck falling onto the center spot.
 class FallingPuckPainter extends CustomPainter {
   FallingPuckPainter({
     required this.t,
     required this.theme,
+    this.images,
     required Listenable repaint,
   }) : super(repaint: repaint);
 
   final double Function() t;
   final GameTheme theme;
+  final StickerPieceImages? images;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -359,17 +284,24 @@ class FallingPuckPainter extends CustomPainter {
       ),
       Paint()..color = theme.ink.withValues(alpha: 0.12 + 0.5 * fall),
     );
-    paintPuck(canvas, puck, radius, theme);
+    final img = images?.puck;
+    if (img != null) {
+      paintPuckSprite(canvas, puck, radius, img);
+    } else {
+      paintPuck(canvas, puck, radius, theme);
+    }
   }
 
   @override
   bool shouldRepaint(FallingPuckPainter oldDelegate) =>
-      oldDelegate.theme != theme;
+      oldDelegate.theme != theme || oldDelegate.images != images;
 }
 
 class PauseOverlay extends StatelessWidget {
   const PauseOverlay({
     required this.vsBot,
+    required this.blue,
+    required this.red,
     required this.onResume,
     required this.onRestart,
     required this.onMenu,
@@ -377,71 +309,192 @@ class PauseOverlay extends StatelessWidget {
   });
 
   final bool vsBot;
+  final int blue;
+  final int red;
   final VoidCallback onResume;
   final VoidCallback onRestart;
   final VoidCallback onMenu;
 
-  Widget _card(BuildContext context) {
-    final theme = GameThemeScope.of(context);
-    final l10n = AppLocalizations.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 360),
-      child: ComicCard(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: OutlinedText(l10n.paused, size: 32, color: theme.gold),
-            ),
-            const SizedBox(height: 12),
-            ComicButton(
-              label: l10n.resume,
-              icon: Icons.play_arrow_rounded,
-              color: theme.primary,
-              onPressed: onResume,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: ComicButton(
-                    label: l10n.restart,
-                    icon: Icons.refresh_rounded,
-                    height: 40,
-                    fontSize: 15,
-                    onPressed: onRestart,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ComicButton(
-                    label: l10n.menu,
-                    icon: Icons.home_rounded,
-                    height: 40,
-                    fontSize: 15,
-                    onPressed: onMenu,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = GameThemeScope.of(context);
+    final l10n = AppLocalizations.of(context);
+    // Single sticky note for both modes (mockup C).
     return Stack(
       fit: StackFit.expand,
       children: [
-        ModalBarrier(color: theme.dim, dismissible: false),
-        MirroredHalves(
-          top: vsBot ? null : _card(context),
-          bottom: _card(context),
+        Image.asset(
+          StickerAssets.overlayDim,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+        ),
+        Center(
+          child: Transform.rotate(
+            angle: 2.5 * math.pi / 180,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300, maxHeight: 480),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: 280,
+                  child: Stack(
+                alignment: Alignment.topCenter,
+                clipBehavior: Clip.none,
+                children: [
+                  Image.asset(
+                    StickerAssets.panelSticky,
+                    width: 280,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                  ),
+                  Positioned(
+                    top: -36,
+                    child: Stack(
+                      alignment: Alignment.topCenter,
+                      children: [
+                        Image.asset(
+                          StickerAssets.mascotDuoSm,
+                          width: 140,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                        ),
+                        Positioned(
+                          top: 8,
+                          child: Image.asset(
+                            StickerAssets.tapeWhite,
+                            width: 56,
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(28, 100, 28, 36),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.paused,
+                          style: theme.display(29, color: theme.ink),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          l10n.pauseScore(blue, red),
+                          style: theme.body(15, weight: FontWeight.w600),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ImageButton(
+                          normal: StickerAssets.btnPillGold,
+                          pressed: StickerAssets.btnPillGoldPressed,
+                          onPressed: onResume,
+                          height: 52,
+                          centerSlice: StickerAssets.pillSlice,
+                          contentPadding: StickerAssets.pillPad,
+                          pressedContentPadding: StickerAssets.pillPressedPad,
+                          semanticLabel: l10n.resume,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                StickerAssets.iconPlay,
+                                width: 16,
+                                height: 18,
+                                gaplessPlayback: true,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                l10n.resume,
+                                style: theme.body(17, color: theme.ink),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ImageButton(
+                                normal: StickerAssets.btnPillSmCream,
+                                pressed: StickerAssets.btnPillSmCreamPressed,
+                                onPressed: onRestart,
+                                height: 44,
+                                centerSlice: StickerAssets.pillSmSlice,
+                                contentPadding: StickerAssets.pillSmPad,
+                                pressedContentPadding:
+                                    StickerAssets.pillSmPressedPad,
+                                semanticLabel: l10n.restart,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Image.asset(
+                                      StickerAssets.iconReset,
+                                      width: 16,
+                                      gaplessPlayback: true,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        l10n.restart,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.body(14),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ImageButton(
+                                normal: StickerAssets.btnPillSmCream,
+                                pressed: StickerAssets.btnPillSmCreamPressed,
+                                onPressed: onMenu,
+                                height: 44,
+                                centerSlice: StickerAssets.pillSmSlice,
+                                contentPadding: StickerAssets.pillSmPad,
+                                pressedContentPadding:
+                                    StickerAssets.pillSmPressedPad,
+                                semanticLabel: l10n.menu,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Image.asset(
+                                      StickerAssets.iconHome,
+                                      width: 16,
+                                      gaplessPlayback: true,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        l10n.menu,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.body(14),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -459,6 +512,7 @@ class MatchEndOverlay extends StatefulWidget {
     required this.onRematch,
     this.onShown,
     required this.onMenu,
+    this.difficultyLabel,
     this.lock = const Duration(milliseconds: 800),
     super.key,
   });
@@ -468,10 +522,9 @@ class MatchEndOverlay extends StatefulWidget {
   final int red;
   final bool vsBot;
   final VoidCallback onRematch;
-
-  /// Called once, after the card's first frame is on screen.
   final VoidCallback? onShown;
   final VoidCallback onMenu;
+  final String? difficultyLabel;
   final Duration lock;
 
   @override
@@ -510,99 +563,342 @@ class _MatchEndOverlayState extends State<MatchEndOverlay>
     super.dispose();
   }
 
-  Widget _card(BuildContext context, Side reader) {
+  Widget _scorePair(
+    BuildContext context, {
+    required int left,
+    required int right,
+    required String leftLabel,
+    required String rightLabel,
+    required bool leftRed,
+  }) {
+    final theme = GameThemeScope.of(context);
+    Widget box(int value, bool red, String label) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 64,
+            height: 52,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Image.asset(
+                  red ? StickerAssets.scoreBoxRed : StickerAssets.scoreBoxBlue,
+                  fit: BoxFit.fill,
+                  gaplessPlayback: true,
+                ),
+                Text(
+                  '$value',
+                  style: theme.number(36, color: Colors.white).copyWith(
+                    shadows: const [
+                      Shadow(color: Color(0xFF3A2E2A), offset: Offset(1.5, 1.5)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(label, style: theme.body(13, weight: FontWeight.w900)),
+        ],
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        box(left, leftRed, leftLabel),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text('–', style: theme.body(28)),
+        ),
+        box(right, !leftRed, rightLabel),
+      ],
+    );
+  }
+
+  Widget _botResult(BuildContext context) {
+    final theme = GameThemeScope.of(context);
+    final l10n = AppLocalizations.of(context);
+    final won = widget.winner == Side.red;
+    final level = widget.difficultyLabel ?? '';
+    return ScaleTransition(
+      scale: _in,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            won ? StickerAssets.bgResultWin : StickerAssets.bgResultLose,
+            fit: BoxFit.cover,
+            alignment: Alignment.bottomCenter,
+            gaplessPlayback: true,
+          ),
+          if (won)
+            Image.asset(
+              StickerAssets.overlayConfettiWin,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+            )
+          else
+            Image.asset(
+              StickerAssets.overlayConfettiLose,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+            ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: Column(
+                children: [
+                  OutlinedText(
+                    won ? l10n.youWinShout : l10n.closeOne,
+                    size: 48,
+                    color: won ? theme.red : theme.blue,
+                    stroke: 6,
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.blue,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: theme.ink, width: 2),
+                    ),
+                    child: Text(
+                      won
+                          ? l10n.vsBotBadge(level)
+                          : l10n.wonRematch(l10n.bot),
+                      style: theme.body(13, color: Colors.white),
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Stack(
+                        alignment: Alignment.center,
+                        clipBehavior: Clip.none,
+                        children: [
+                          Transform.rotate(
+                            angle: (won ? -4 : 5) * math.pi / 180,
+                            child: SizedBox(
+                              width: 200,
+                              child: Stack(
+                                alignment: Alignment.bottomCenter,
+                                children: [
+                                  Image.asset(
+                                    won
+                                        ? StickerAssets.polaroidWin
+                                        : StickerAssets.polaroidLose,
+                                    fit: BoxFit.contain,
+                                    gaplessPlayback: true,
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 14),
+                                    child: Text(
+                                      won
+                                          ? l10n.champion
+                                          : l10n.botWonCaption,
+                                      style: theme.display(18, color: theme.ink),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (!won)
+                            Positioned(
+                              left: -10,
+                              bottom: 10,
+                              child: Image.asset(
+                                StickerAssets.mascotRedSad,
+                                width: 90,
+                                gaplessPlayback: true,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _scorePair(
+                    context,
+                    left: widget.red,
+                    right: widget.blue,
+                    leftLabel: l10n.you,
+                    rightLabel: l10n.botLabel,
+                    leftRed: true,
+                  ),
+                  const SizedBox(height: 14),
+                  ImageButton(
+                    normal: StickerAssets.btnPillRed,
+                    pressed: StickerAssets.btnPillRedPressed,
+                    onPressed: _open ? widget.onRematch : null,
+                    height: 54,
+                    centerSlice: StickerAssets.pillSlice,
+                    contentPadding: StickerAssets.pillPad,
+                    pressedContentPadding: StickerAssets.pillPressedPad,
+                    semanticLabel: won ? l10n.playAgain : l10n.rematch,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          StickerAssets.iconReset,
+                          width: 18,
+                          color: Colors.white,
+                          colorBlendMode: BlendMode.srcIn,
+                          gaplessPlayback: true,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          won ? l10n.playAgain : l10n.rematch,
+                          style: theme.body(17, color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ImageButton(
+                    normal: StickerAssets.btnPillCream,
+                    pressed: StickerAssets.btnPillCreamPressed,
+                    onPressed: _open ? widget.onMenu : null,
+                    height: 48,
+                    centerSlice: StickerAssets.pillSlice,
+                    contentPadding: StickerAssets.pillPad,
+                    pressedContentPadding: StickerAssets.pillPressedPad,
+                    semanticLabel: l10n.menu,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          StickerAssets.iconHome,
+                          width: 18,
+                          gaplessPlayback: true,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(l10n.menu, style: theme.body(16)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _twoPlayerHalf(BuildContext context, Side reader) {
     final theme = GameThemeScope.of(context);
     final l10n = AppLocalizations.of(context);
     final won = reader == widget.winner;
     final mine = reader == Side.blue ? widget.blue : widget.red;
     final theirs = reader == Side.blue ? widget.red : widget.blue;
-    final other = reader == Side.blue ? Side.red : Side.blue;
     final color = theme.side(reader);
-    final title = won ? l10n.youWinShout : l10n.closeOne;
-    final scoreStyle = theme.display(38, shadow: true);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 360),
-      child: ScaleTransition(
-        scale: _in,
-        child: ComicCard(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (won)
-                Icon(
-                  Icons.emoji_events_rounded,
-                  size: 44,
-                  color: theme.gold,
-                  shadows: [
-                    Shadow(color: theme.ink, offset: const Offset(2, 3)),
-                  ],
+    return ScaleTransition(
+      scale: _in,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            won ? StickerAssets.bgResultWin : StickerAssets.bgResultLose,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+          ),
+          Image.asset(
+            won
+                ? StickerAssets.overlayConfettiWin
+                : StickerAssets.overlayConfettiLose,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Column(
+              children: [
+                OutlinedText(
+                  won ? l10n.youWinShout : l10n.closeOne,
+                  size: 36,
+                  color: color,
+                  stroke: 5,
                 ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: OutlinedText(title, size: 32, color: color),
-              ),
-              if (!won) ...[
-                const SizedBox(height: 4),
                 Text(
-                  l10n.wonRematch(
-                    sideName(l10n, widget.winner, vsBot: widget.vsBot),
+                  '$mine – $theirs',
+                  style: theme.number(40, color: color).copyWith(
+                    shadows: [
+                      Shadow(color: theme.ink, offset: const Offset(1.5, 1.5)),
+                    ],
                   ),
+                ),
+                Text(
+                  won
+                      ? l10n.winner(sideName(l10n, widget.winner, vsBot: false))
+                      : l10n.wonRematch(
+                          sideName(l10n, widget.winner, vsBot: false),
+                        ),
+                  style: theme.body(13, weight: FontWeight.w600),
                   textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.body(13, color: theme.subtle),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Image.asset(
+                      won
+                          ? (reader == Side.red
+                                ? StickerAssets.mascotRedTrophy
+                                : StickerAssets.mascotBlueTrophy)
+                          : (reader == Side.red
+                                ? StickerAssets.mascotRedSad
+                                : StickerAssets.mascotBlueSad),
+                      height: 110,
+                      fit: BoxFit.contain,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: ImageButton(
+                        normal: reader == Side.red
+                            ? StickerAssets.btnPillRed
+                            : StickerAssets.btnPillBlue,
+                        pressed: reader == Side.red
+                            ? StickerAssets.btnPillRedPressed
+                            : StickerAssets.btnPillBluePressed,
+                        onPressed: _open ? widget.onRematch : null,
+                        height: 44,
+                        centerSlice: StickerAssets.pillSlice,
+                        contentPadding: StickerAssets.pillPad,
+                        pressedContentPadding: StickerAssets.pillPressedPad,
+                        semanticLabel: l10n.playAgain,
+                        child: Text(
+                          l10n.playAgain,
+                          style: theme.body(15, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ImageButton(
+                      normal: StickerAssets.btnBack,
+                      pressed: StickerAssets.btnBack,
+                      onPressed: _open ? widget.onMenu : null,
+                      height: 44,
+                      width: 44,
+                      semanticLabel: l10n.menu,
+                      child: Image.asset(
+                        StickerAssets.iconHome,
+                        width: 18,
+                        gaplessPlayback: true,
+                      ),
+                    ),
+                  ],
                 ),
               ],
-              const SizedBox(height: 2),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '$mine',
-                      style: TextStyle(color: color),
-                    ),
-                    const TextSpan(text: ' – '),
-                    TextSpan(
-                      text: '$theirs',
-                      style: TextStyle(color: theme.side(other)),
-                    ),
-                  ],
-                ),
-                textAlign: TextAlign.center,
-                style: scoreStyle,
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: ComicButton(
-                      label: l10n.playAgain,
-                      icon: Icons.replay_rounded,
-                      color: color,
-                      height: 44,
-                      fontSize: 16,
-                      onPressed: _open ? widget.onRematch : null,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: ComicButton(
-                      label: l10n.menu,
-                      icon: Icons.home_rounded,
-                      height: 44,
-                      fontSize: 16,
-                      onPressed: _open ? widget.onMenu : null,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -610,26 +906,34 @@ class _MatchEndOverlayState extends State<MatchEndOverlay>
   @override
   Widget build(BuildContext context) {
     final theme = GameThemeScope.of(context);
+    final l10n = AppLocalizations.of(context);
+    if (widget.vsBot) return _botResult(context);
     return Stack(
       fit: StackFit.expand,
       children: [
-        ModalBarrier(color: theme.dim, dismissible: false),
-        IgnorePointer(
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: ConfettiPainter(
-                progress: _c,
-                colors: theme.confetti,
-                ink: theme.ink,
-                seed: 3,
-                count: 40,
+        Column(
+          children: [
+            Expanded(
+              child: RotatedBox(
+                quarterTurns: 2,
+                child: _twoPlayerHalf(context, Side.blue),
               ),
             ),
-          ),
+            Expanded(child: _twoPlayerHalf(context, Side.red)),
+          ],
         ),
-        MirroredHalves(
-          top: widget.vsBot ? null : _card(context, Side.blue),
-          bottom: _card(context, Side.red),
+        Center(
+          child: Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: theme.gold,
+              border: Border.all(color: theme.ink, width: 3),
+            ),
+            child: Text(l10n.vs, style: theme.number(22, color: theme.ink)),
+          ),
         ),
       ],
     );

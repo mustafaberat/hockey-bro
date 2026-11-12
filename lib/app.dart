@@ -57,11 +57,10 @@ class _HockeyBroAppState extends State<HockeyBroApp> with WidgetsBindingObserver
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           localeResolutionCallback: _resolveLocale,
-          theme: buildMaterialTheme(GameThemes.arcade),
+          theme: buildMaterialTheme(GameThemes.sticker),
           builder: (context, child) {
-            // TODO(theme): pick the theme from settings once Neon and Candy exist.
             return GameThemeScope(
-              theme: GameThemes.arcade,
+              theme: GameThemes.sticker,
               child: AppScope(
                 services: widget.services,
                 child: child ?? const SizedBox.shrink(),

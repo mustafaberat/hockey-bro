@@ -1,19 +1,13 @@
 /// Look of the whole game. Screens and painters read every color, outline
 /// width, shadow offset and font from a [GameTheme], never from literals, so
 /// a new look is just a new [GameTheme] value.
-///
-/// TODO(theme): Ayarlardan 3 tema (Arcade, Neon, Candy) arasında geçiş.
-/// Today only Arcade (comic) exists and it is the default. To add Neon and
-/// Candy: add their ids to [GameThemeId], add a [GameTheme] for each to
-/// [GameThemes.all], store the choice in settings, and add a picker to the
-/// settings screen. The mockups for both are in the design folder.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../engine/table.dart';
 
-enum GameThemeId { arcade }
+enum GameThemeId { sticker }
 
 @immutable
 class GameTheme {
@@ -42,9 +36,10 @@ class GameTheme {
     required this.confetti,
     required this.displayFont,
     required this.bodyFont,
-    this.outline = 3,
-    this.shadow = 4,
-    this.radius = 16,
+    required this.numberFont,
+    this.outline = 2.3,
+    this.shadow = 3.3,
+    this.radius = 15,
   });
 
   final GameThemeId id;
@@ -75,6 +70,7 @@ class GameTheme {
   final List<Color> confetti;
   final String displayFont;
   final String bodyFont;
+  final String numberFont;
 
   /// Base outline width in logical pixels.
   final double outline;
@@ -87,24 +83,31 @@ class GameTheme {
   Color sideLight(Side side) => side == Side.blue ? blueLight : redLight;
   Color sideText(Side side) => side == Side.blue ? blueText : redText;
 
-  /// Chunky headline text. [shadow] adds a hard drop shadow under it.
+  /// Paytone One headlines.
   TextStyle display(double size, {Color? color, bool shadow = false}) {
     return TextStyle(
       fontFamily: displayFont,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w400,
       fontSize: size,
       height: 1.05,
       color: color ?? ink,
       shadows: shadow
-          ? [Shadow(color: ink, offset: Offset(0, size * 0.07))]
+          ? [
+              Shadow(
+                color: const Color(0x55000000),
+                offset: Offset(0, size * 0.06),
+                blurRadius: size * 0.08,
+              ),
+            ]
           : null,
     );
   }
 
+  /// Nunito body / buttons. Use [FontWeight.w900] for Black, [w600] SemiBold.
   TextStyle body(
     double size, {
     Color? color,
-    FontWeight weight = FontWeight.w700,
+    FontWeight weight = FontWeight.w900,
   }) {
     return TextStyle(
       fontFamily: bodyFont,
@@ -114,48 +117,60 @@ class GameTheme {
       color: color ?? ink,
     );
   }
+
+  /// Luckiest Guy numbers / GOL! — always w400.
+  TextStyle number(double size, {Color? color}) {
+    return TextStyle(
+      fontFamily: numberFont,
+      fontWeight: FontWeight.w400,
+      fontSize: size,
+      height: 1.0,
+      color: color ?? ink,
+    );
+  }
 }
 
 abstract final class GameThemes {
-  /// C · Comic Arcade. Thick ink outlines, hard offset shadows, warm yellow.
-  static const GameTheme arcade = GameTheme(
-    id: GameThemeId.arcade,
-    ink: Color(0xFF2B1D12),
-    backgroundTop: Color(0xFFFFE066),
-    background: Color(0xFFFFC93C),
-    backgroundDot: Color(0x292B1D12),
-    rink: Color(0xFFFFF7E0),
-    rinkDot: Color(0x29FF8C28),
-    line: Color(0xFFFF7A1A),
-    blue: Color(0xFF3A8DFF),
-    blueLight: Color(0xFF7AB6FF),
-    blueText: Color(0xFF2A74E8),
-    red: Color(0xFFFF4B4B),
-    redLight: Color(0xFFFF8B8B),
-    redText: Color(0xFFE83B3B),
-    puck: Color(0xFFFFD23A),
-    primary: Color(0xFF38C25A),
-    card: Color(0xFFFFF7E0),
+  /// C · Sticker Defter. Cream notebook, sticker mascots, polaroid results.
+  static const GameTheme sticker = GameTheme(
+    id: GameThemeId.sticker,
+    ink: Color(0xFF3A2E2A),
+    backgroundTop: Color(0xFFFFF1CF),
+    background: Color(0xFFFFF1CF),
+    backgroundDot: Color(0xFFF2DDA8),
+    rink: Color(0xFFFFFFFF),
+    rinkDot: Color(0x29F2DDA8),
+    line: Color(0xFFFFB84D),
+    blue: Color(0xFF4D8DFF),
+    blueLight: Color(0xFF8BB4FF),
+    blueText: Color(0xFF4D8DFF),
+    red: Color(0xFFFF6B6B),
+    redLight: Color(0xFFFF9B9B),
+    redText: Color(0xFFFF6B6B),
+    puck: Color(0xFFFFC93C),
+    primary: Color(0xFF3CC46A),
+    card: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    subtle: Color(0xFF6A4A2A),
-    dim: Color(0x732B1D12),
-    gold: Color(0xFFFFD84A),
+    subtle: Color(0xFF3A2E2A),
+    dim: Color(0x783A2E2A),
+    gold: Color(0xFFFFC93C),
     confetti: [
-      Color(0xFFFF4B4B),
-      Color(0xFF3A8DFF),
-      Color(0xFFFFD23A),
-      Color(0xFF38C25A),
-      Color(0xFFFF7A1A),
-      Color(0xFFB18CFF),
+      Color(0xFFFF6B6B),
+      Color(0xFF4D8DFF),
+      Color(0xFFFFC93C),
+      Color(0xFF3CC46A),
+      Color(0xFFFFB84D),
+      Color(0xFFFFFFFF),
     ],
-    displayFont: 'Baloo2',
+    displayFont: 'PaytoneOne',
     bodyFont: 'Nunito',
+    numberFont: 'LuckiestGuy',
   );
 
-  static const GameTheme fallback = arcade;
+  static const GameTheme fallback = sticker;
 
   static GameTheme byId(GameThemeId id) => switch (id) {
-    GameThemeId.arcade => arcade,
+    GameThemeId.sticker => sticker,
   };
 }
 

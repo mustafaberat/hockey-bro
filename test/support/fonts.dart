@@ -28,14 +28,9 @@ String? _materialIcons() {
 
 /// Real app fonts for screenshot tests (widget tests use Ahem otherwise).
 Future<void> loadAppFonts() async {
-  await _loadFont('Baloo2', [
-    'assets/fonts/Baloo2-Bold.ttf',
-    'assets/fonts/Baloo2-ExtraBold.ttf',
-  ]);
-  await _loadFont('Nunito', [
-    'assets/fonts/Nunito-SemiBold.ttf',
-    'assets/fonts/Nunito-Bold.ttf',
-  ]);
+  await _loadFont('PaytoneOne', ['assets/fonts/PaytoneOne-Regular.ttf']);
+  await _loadFont('Nunito', ['assets/fonts/Nunito-VariableFont_wght.ttf']);
+  await _loadFont('LuckiestGuy', ['assets/fonts/LuckiestGuy-Regular.ttf']);
   final icons = _materialIcons();
   if (icons != null) await _loadFont('MaterialIcons', [icons]);
 }

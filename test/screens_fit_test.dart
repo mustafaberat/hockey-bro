@@ -39,13 +39,12 @@ void main() {
     });
   }
 
-  testWidgets('home shows the arcade menu in Turkish', (tester) async {
+  testWidgets('home shows the sticker menu in Turkish', (tester) async {
     useScreen(tester);
     await tester.pumpWidget(harness(await testServices(), const HomeScreen()));
     await tester.pump();
-    for (final text in ['HOCKEY', 'BRO', 'Bir telefon. İki kardeş. Bir kazanan.']) {
-      expect(find.text(text), findsWidgets);
-    }
+    expect(find.bySemanticsLabel('HOCKEY BRO'), findsOneWidget);
+    expect(find.text('Bir telefon. İki kardeş. Bir kazanan.'), findsOneWidget);
     for (final text in [
       '1 Oyuncu',
       'Bota karşı',
@@ -80,13 +79,9 @@ void main() {
       }
       await tester.tap(find.bySemanticsLabel('Durdur'));
       await tester.pump(const Duration(milliseconds: 50));
-      // Outlined titles draw the text twice per card.
-      expect(
-        find.text('Duraklatıldı'),
-        findsNWidgets(difficulty == null ? 4 : 2),
-      );
-      expect(find.text('Devam et'), findsNWidgets(difficulty == null ? 2 : 1));
-      await tester.tap(find.text('Devam et').last);
+      expect(find.text('Duraklatıldı'), findsOneWidget);
+      expect(find.text('Devam et'), findsOneWidget);
+      await tester.tap(find.text('Devam et'));
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('Duraklatıldı'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -125,19 +120,23 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('KAZANDIN!'), findsNWidgets(2));
-      expect(find.text('Az kaldı!'), findsNWidgets(difficulty == null ? 2 : 0));
+      // OutlinedText draws the title twice (stroke + fill).
+      expect(find.text('Kazandın!'), findsNWidgets(2));
+      expect(
+        find.text('Az kaldı!'),
+        findsNWidgets(difficulty == null ? 2 : 0),
+      );
       await tester.tap(find.text('Tekrar oyna').last, warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 100));
       expect(
-        find.text('KAZANDIN!'),
+        find.text('Kazandın!'),
         findsNWidgets(2),
         reason: 'early tap must be ignored',
       );
       await tester.pump(const Duration(milliseconds: 700));
       await tester.tap(find.text('Tekrar oyna').last);
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('KAZANDIN!'), findsNothing);
+      expect(find.text('Kazandın!'), findsNothing);
       expect(find.text('0'), findsNWidgets(2));
       await unmount(tester);
     });

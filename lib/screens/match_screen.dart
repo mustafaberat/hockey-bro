@@ -7,11 +7,14 @@ import 'package:flutter/services.dart';
 import '../analytics/analytics_events.dart';
 import '../analytics/match_analytics.dart';
 import '../app_scope.dart';
-import '../components/comic.dart';
+import '../components/nine_slice.dart';
+import '../components/notebook_bg.dart';
 import '../engine/robot.dart';
 import '../engine/table.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/game_theme.dart';
+import '../theme/sticker_assets.dart';
+import '../theme/sticker_images.dart';
 import '../theme/table_painter.dart';
 import 'match_overlays.dart';
 
@@ -79,6 +82,7 @@ class _MatchScreenState extends State<MatchScreen>
       : Robot(widget.difficulty!);
   var _dropping = false;
   final _drop = _DropProgress();
+  StickerPieceImages? _images;
 
   bool get _vsBot => widget.difficulty != null;
   TableState get _state => _table.value;
@@ -97,6 +101,9 @@ class _MatchScreenState extends State<MatchScreen>
     _ticker = createTicker(_onTick)..start();
     _analytics.matchStarted(trigger: AnalyticsValues.triggerNew);
     _armBeat();
+    StickerPieceImages.load().then((imgs) {
+      if (mounted) setState(() => _images = imgs);
+    });
   }
 
   @override
@@ -352,18 +359,25 @@ class _MatchScreenState extends State<MatchScreen>
       ),
       child: Scaffold(
         backgroundColor: theme.background,
-        body: DottedBackground(
+        body: NotebookBackground(
+          spiral: false,
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, box) {
                 _boardSize = box.biggest;
                 final fit = TableFit(box.biggest);
+                final level = switch (widget.difficulty) {
+                  Difficulty.easy => l10n.easy,
+                  Difficulty.normal => l10n.normal,
+                  Difficulty.hard => l10n.hard,
+                  null => '',
+                };
                 return Stack(
                   fit: StackFit.expand,
                   children: [
                     RepaintBoundary(
                       child: CustomPaint(
-                        painter: RinkPainter(theme),
+                        painter: RinkPainter(theme, images: _images),
                         isComplex: true,
                         willChange: false,
                       ),
@@ -385,6 +399,7 @@ class _MatchScreenState extends State<MatchScreen>
                                 theme: theme,
                                 fx: _fx,
                                 showPuck: !_dropping,
+                                images: _images,
                                 repaint: Listenable.merge([_table, _repaint]),
                               ),
                             ),
@@ -398,6 +413,7 @@ class _MatchScreenState extends State<MatchScreen>
                           painter: FallingPuckPainter(
                             t: () => _drop.t,
                             theme: theme,
+                            images: _images,
                             repaint: _repaint,
                           ),
                         ),
@@ -426,8 +442,11 @@ class _MatchScreenState extends State<MatchScreen>
                       valueListenable: _paused,
                       builder: (context, paused, _) {
                         if (!paused) return const SizedBox.shrink();
+                        final s = _state;
                         return PauseOverlay(
                           vsBot: _vsBot,
+                          blue: s.blue,
+                          red: s.red,
                           onResume: _resume,
                           onRestart: _restartFromPause,
                           onMenu: () => _home(afterMatch: false),
@@ -447,6 +466,7 @@ class _MatchScreenState extends State<MatchScreen>
                           blue: s.blue,
                           red: s.red,
                           vsBot: _vsBot,
+                          difficultyLabel: level,
                           onRematch: _rematch,
                           onShown: () => _analytics.matchEnded(_state),
                           onMenu: () => _home(afterMatch: true),
@@ -464,7 +484,6 @@ class _MatchScreenState extends State<MatchScreen>
   }
 
   List<Widget> _hud(BuildContext context, TableFit fit, AppLocalizations l10n) {
-    final theme = GameThemeScope.of(context);
     final ice = fit.ice;
     final midY = fit.of(0, TableGeom.centerY).dy;
     final edge = (fit.scale * 0.012).clamp(3.0, 8.0);
@@ -475,7 +494,6 @@ class _MatchScreenState extends State<MatchScreen>
       null => '',
     };
     return [
-      // Score pills and pause, on the right edge of the center line.
       Positioned(
         right: _boardSize.width - ice.right + edge,
         top: 0,
@@ -499,24 +517,23 @@ class _MatchScreenState extends State<MatchScreen>
           ),
         ),
       ),
-      // First-to-N pips on the left, one row per player.
+      // Blue pips above midline: fill from the right.
       Positioned(
         left: ice.left + edge * 2,
         top: midY - 26,
         child: IgnorePointer(
           child: ValueListenableBuilder<(int, int)>(
             valueListenable: _score,
-            builder: (context, score, _) => RotatedBox(
-              quarterTurns: _vsBot ? 0 : 2,
-              child: _Pips(
-                filled: score.$1,
-                total: _state.goalsToWin,
-                color: theme.blue,
-              ),
+            builder: (context, score, _) => _Pips(
+              filled: score.$1,
+              total: _state.goalsToWin,
+              filledAsset: StickerAssets.dotBlue,
+              fromRight: true,
             ),
           ),
         ),
       ),
+      // Red pips below midline: fill from the left.
       Positioned(
         left: ice.left + edge * 2,
         top: midY + 14,
@@ -526,7 +543,8 @@ class _MatchScreenState extends State<MatchScreen>
             builder: (context, score, _) => _Pips(
               filled: score.$2,
               total: _state.goalsToWin,
-              color: theme.red,
+              filledAsset: StickerAssets.dotRed,
+              fromRight: false,
             ),
           ),
         ),
@@ -536,18 +554,13 @@ class _MatchScreenState extends State<MatchScreen>
           left: ice.left + edge * 3,
           top: ice.top + fit.scale * 0.06,
           child: IgnorePointer(
-            child: _Tag(
-              text: l10n.botTag(level.toUpperCase()),
-              color: theme.blueText,
-            ),
+            child: _Tag(text: l10n.botTag(level.toUpperCase())),
           ),
         ),
         Positioned(
           left: ice.left + edge * 3,
           bottom: _boardSize.height - ice.bottom + fit.scale * 0.06,
-          child: IgnorePointer(
-            child: _Tag(text: l10n.youTag, color: theme.redText),
-          ),
+          child: IgnorePointer(child: _Tag(text: l10n.youTag)),
         ),
       ],
     ];
@@ -570,24 +583,16 @@ class _ScorePill extends StatelessWidget {
       curve: Curves.elasticOut,
       builder: (context, scale, child) =>
           Transform.scale(scale: scale, child: child),
-      child: Container(
-        width: 38,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: theme.surface,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: theme.ink, width: theme.outline),
-          boxShadow: [
-            BoxShadow(
-              color: theme.ink,
-              offset: Offset(theme.shadow * 0.5, theme.shadow * 0.8),
-            ),
-          ],
-        ),
-        child: Text(
-          '$value',
-          style: theme.display(28, color: theme.sideText(side)),
+      child: NineSlice(
+        asset: StickerAssets.scoreChip,
+        centerSlice: StickerAssets.scoreChipSlice,
+        width: 45,
+        height: 56,
+        child: Center(
+          child: Text(
+            '$value',
+            style: theme.number(33, color: theme.sideText(side)),
+          ),
         ),
       ),
     );
@@ -602,15 +607,6 @@ class _PauseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
-    Widget bar() => Container(
-      width: 5,
-      height: 14,
-      decoration: BoxDecoration(
-        color: theme.ink,
-        borderRadius: BorderRadius.circular(3),
-      ),
-    );
     return Semantics(
       button: true,
       label: tooltip,
@@ -620,24 +616,11 @@ class _PauseButton extends StatelessWidget {
         onTap: onPressed,
         child: Padding(
           padding: const EdgeInsets.all(4),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: theme.gold,
-              shape: BoxShape.circle,
-              border: Border.all(color: theme.ink, width: theme.outline),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.ink,
-                  offset: Offset(theme.shadow * 0.5, theme.shadow * 0.8),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [bar(), const SizedBox(width: 4), bar()],
-            ),
+          child: Image.asset(
+            StickerAssets.btnPause,
+            width: 48,
+            height: 48,
+            gaplessPlayback: true,
           ),
         ),
       ),
@@ -646,27 +629,33 @@ class _PauseButton extends StatelessWidget {
 }
 
 class _Pips extends StatelessWidget {
-  const _Pips({required this.filled, required this.total, required this.color});
+  const _Pips({
+    required this.filled,
+    required this.total,
+    required this.filledAsset,
+    required this.fromRight,
+  });
 
   final int filled;
   final int total;
-  final Color color;
+  final String filledAsset;
+  final bool fromRight;
 
   @override
   Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < total; i++)
-          Container(
-            width: 10,
-            height: 10,
-            margin: const EdgeInsets.only(right: 4),
-            decoration: BoxDecoration(
-              color: i < filled ? color : theme.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: theme.ink, width: 1.6),
+          Padding(
+            padding: const EdgeInsets.only(right: 3),
+            child: Image.asset(
+              fromRight
+                  ? (i >= total - filled ? filledAsset : StickerAssets.dotEmpty)
+                  : (i < filled ? filledAsset : StickerAssets.dotEmpty),
+              width: 10,
+              height: 10,
+              gaplessPlayback: true,
             ),
           ),
       ],
@@ -675,22 +664,19 @@ class _Pips extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag({required this.text, required this.color});
+  const _Tag({required this.text});
 
   final String text;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final theme = GameThemeScope.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: theme.ink, width: 2),
-      ),
-      child: Text(text, style: theme.display(12, color: color)),
+    return NineSlice(
+      asset: StickerAssets.tagChip,
+      centerSlice: StickerAssets.tagChipSlice,
+      height: 27,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Text(text, style: theme.body(11, weight: FontWeight.w900)),
     );
   }
 }

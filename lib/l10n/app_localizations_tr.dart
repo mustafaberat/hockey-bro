@@ -56,7 +56,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get rematch => 'Yeniden';
+  String get rematch => 'Rövanş!';
 
   @override
   String get home => 'Ana sayfa';
@@ -175,7 +175,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get playAgain => 'Tekrar oyna';
 
   @override
-  String get youWinShout => 'KAZANDIN!';
+  String get youWinShout => 'Kazandın!';
 
   @override
   String get closeOne => 'Az kaldı!';
@@ -187,4 +187,41 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get bot => 'Bot';
+
+  @override
+  String get you => 'SEN';
+
+  @override
+  String get botLabel => 'BOT';
+
+  @override
+  String get champion => 'Şampiyon!';
+
+  @override
+  String get botWonCaption => 'Bot kazandı';
+
+  @override
+  String pauseScore(int blue, int red) {
+    return 'Mavi $blue – $red Kırmızı';
+  }
+
+  @override
+  String get howToDrag => 'Tokmağını sürükle.';
+
+  @override
+  String get howToPush => 'Diski öteki kaleye it.';
+
+  @override
+  String get stepDrag => 'Sürükle';
+
+  @override
+  String get stepPush => 'İt';
+
+  @override
+  String vsBotBadge(String level) {
+    return 'Bota karşı · $level';
+  }
+
+  @override
+  String get vs => 'VS';
 }

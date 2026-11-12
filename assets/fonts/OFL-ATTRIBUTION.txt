@@ -1,0 +1,7 @@
+Fonts bundled under the SIL Open Font License 1.1 (see OFL-1.1.txt):
+- Paytone One (© 2011 The Paytone Project Authors, reserved name "Paytone")
+- Rammetto One (© 2011 The Rammetto Project Authors, reserved name "Rammetto")
+- Nunito (© 2014 The Nunito Project Authors, reserved name "Nunito")
+- Fredoka (© 2011 The Fredoka Project Authors, reserved name "Fredoka")
+- Baloo 2 (© 2016 The Baloo 2 Project Authors, reserved name "Baloo")
+These are original unmodified Google Fonts files.

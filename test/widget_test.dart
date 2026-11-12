@@ -199,7 +199,7 @@ void main() {
     expect(policy.shouldShow(start.add(AdRules.minInterstitialGap)), isTrue);
   });
 
-  testWidgets('home shows play and the ad slot', (tester) async {
+  testWidgets('home shows play modes and slogan', (tester) async {
     SharedPreferences.setMockInitialValues({
       PrefsKeys.onboardingDone: true,
       PrefsKeys.language: 'en',
@@ -217,14 +217,13 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('HOCKEY'), findsWidgets);
-    expect(find.text('BRO'), findsWidgets);
+    expect(find.bySemanticsLabel('HOCKEY BRO'), findsOneWidget);
     expect(find.text('One Phone. Two Bros. One Winner.'), findsOneWidget);
     expect(find.text('1 Player'), findsOneWidget);
     expect(find.text('2 Players'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('How to play'), findsOneWidget);
-    expect(find.text('Ad'), findsOneWidget);
+    expect(find.text('Ad'), findsNothing);
     expect(find.text('Skip'), findsNothing);
   });
 }

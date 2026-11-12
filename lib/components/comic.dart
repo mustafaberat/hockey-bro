@@ -1,224 +1,176 @@
-/// Comic Arcade building blocks: dotted paper, chunky buttons, cards and
-/// outlined headline text. Everything reads the active [GameTheme].
+/// Sticker Defter building blocks: notebook paper, image buttons, outlined text.
 library;
-
-import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
+import '../theme/sticker_assets.dart';
+import 'image_button.dart';
+import 'nine_slice.dart';
+import 'notebook_bg.dart';
 
-/// Warm yellow halftone paper. Painted once and cached.
+/// Cream notebook paper (alias kept for older call sites).
 class DottedBackground extends StatelessWidget {
-  const DottedBackground({this.child, super.key});
+  const DottedBackground({this.child, this.spiral = false, super.key});
 
   final Widget? child;
+  final bool spiral;
 
   @override
   Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
-    return CustomPaint(
-      painter: _DotsPainter(theme),
-      isComplex: true,
-      willChange: false,
-      child: child ?? const SizedBox.expand(),
-    );
+    return NotebookBackground(spiral: spiral, child: child);
   }
 }
 
-class _DotsPainter extends CustomPainter {
-  const _DotsPainter(this.theme);
-
-  final GameTheme theme;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [theme.backgroundTop, theme.background],
-        ).createShader(rect),
-    );
-    const step = 13.0;
-    final points = <Offset>[
-      for (var y = step / 2; y < size.height; y += step)
-        for (var x = step / 2; x < size.width; x += step) Offset(x, y),
-    ];
-    canvas.drawPoints(
-      PointMode.points,
-      points,
-      Paint()
-        ..color = theme.backgroundDot
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_DotsPainter oldDelegate) => oldDelegate.theme != theme;
-}
-
-/// Cream card with a thick outline and a hard offset shadow.
+/// Cream card with raster panel chrome when possible.
 class ComicCard extends StatelessWidget {
   const ComicCard({
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.usePanel = true,
     super.key,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final bool usePanel;
 
   @override
   Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.card,
-        borderRadius: BorderRadius.circular(theme.radius * 1.5),
-        border: Border.all(color: theme.ink, width: theme.outline + 0.5),
-        boxShadow: [
-          BoxShadow(
-            color: theme.ink,
-            offset: Offset(theme.shadow, theme.shadow * 1.4),
-          ),
-        ],
-      ),
-      child: Padding(padding: padding, child: child),
+    if (!usePanel) {
+      return Padding(padding: padding, child: child);
+    }
+    return NineSlice(
+      asset: StickerAssets.panelCard,
+      centerSlice: StickerAssets.panelCardSlice,
+      padding: padding,
+      child: child,
     );
   }
 }
 
-/// Chunky pill button that sinks into its shadow while pressed.
-///
-/// [onPressed] null shows it locked (dimmed and ignoring taps).
-class ComicButton extends StatefulWidget {
+/// Raster pill button. [color] picks chrome; null = cream.
+class ComicButton extends StatelessWidget {
   const ComicButton({
     required this.label,
     required this.onPressed,
     this.color,
     this.icon,
-    this.height = 46,
+    this.iconAsset,
+    this.height = 52,
     this.fontSize = 17,
+    this.inkLabel = false,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
-
-  /// Fill. Null is the plain white button with ink text.
   final Color? color;
   final IconData? icon;
+  final String? iconAsset;
   final double height;
   final double fontSize;
+  final bool inkLabel;
 
-  @override
-  State<ComicButton> createState() => _ComicButtonState();
-}
-
-class _ComicButtonState extends State<ComicButton> {
-  var _down = false;
-
-  void _set(bool down) {
-    if (_down != down) setState(() => _down = down);
+  (String, String, Rect, bool) _chrome(GameTheme theme) {
+    final c = color;
+    if (c == theme.red) {
+      return (
+        StickerAssets.btnPillRed,
+        StickerAssets.btnPillRedPressed,
+        StickerAssets.pillSlice,
+        false,
+      );
+    }
+    if (c == theme.blue) {
+      return (
+        StickerAssets.btnPillBlue,
+        StickerAssets.btnPillBluePressed,
+        StickerAssets.pillSlice,
+        false,
+      );
+    }
+    if (c == theme.gold || c == theme.primary) {
+      return (
+        StickerAssets.btnPillGold,
+        StickerAssets.btnPillGoldPressed,
+        StickerAssets.pillSlice,
+        true,
+      );
+    }
+    if (height <= 44) {
+      return (
+        StickerAssets.btnPillSmCream,
+        StickerAssets.btnPillSmCreamPressed,
+        StickerAssets.pillSmSlice,
+        true,
+      );
+    }
+    return (
+      StickerAssets.btnPillCream,
+      StickerAssets.btnPillCreamPressed,
+      StickerAssets.pillSlice,
+      true,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = GameThemeScope.of(context);
-    final enabled = widget.onPressed != null;
-    final fill = widget.color ?? theme.surface;
-    final light = widget.color == null;
+    final chrome = _chrome(theme);
+    final light = chrome.$4 || inkLabel;
     final fg = light ? theme.ink : Colors.white;
-    final shadow = theme.shadow;
-    final sink = _down ? shadow : 0.0;
-    final textStyle = theme
-        .display(widget.fontSize, color: fg)
-        .copyWith(
-          shadows: light
-              ? null
-              : [
-                  Shadow(
-                    color: theme.ink,
-                    offset: Offset(0, widget.fontSize * 0.08),
-                  ),
-                ],
-        );
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: widget.label,
-      excludeSemantics: true,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 180),
-        opacity: enabled ? 1 : 0.55,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled ? (_) => _set(true) : null,
-          onTapCancel: () => _set(false),
-          onTapUp: enabled ? (_) => _set(false) : null,
-          onTap: widget.onPressed,
-          child: SizedBox(
-            height: widget.height + shadow,
-            child: Padding(
-              padding: EdgeInsets.only(top: sink, bottom: shadow - sink),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: fill,
-                  borderRadius: BorderRadius.circular(widget.height * 0.32),
-                  border: Border.all(color: theme.ink, width: theme.outline),
-                  boxShadow: _down
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: theme.ink,
-                            offset: Offset(0, shadow),
-                          ),
-                        ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (widget.icon != null) ...[
-                            Icon(
-                              widget.icon,
-                              size: widget.fontSize * 1.25,
-                              color: fg,
-                              shadows: textStyle.shadows,
-                            ),
-                            SizedBox(width: widget.fontSize * 0.4),
-                          ],
-                          Text(widget.label, maxLines: 1, style: textStyle),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+    final style = theme.body(fontSize, color: fg, weight: FontWeight.w900);
+    return ImageButton(
+      normal: chrome.$1,
+      pressed: chrome.$2,
+      onPressed: onPressed,
+      label: label,
+      height: height,
+      centerSlice: chrome.$3,
+      contentPadding: height <= 44
+          ? StickerAssets.pillSmPad
+          : StickerAssets.pillPad,
+      pressedContentPadding: height <= 44
+          ? StickerAssets.pillSmPressedPad
+          : StickerAssets.pillPressedPad,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (iconAsset != null) ...[
+              Image.asset(
+                iconAsset!,
+                width: fontSize * 1.1,
+                height: fontSize * 1.1,
+                color: light ? null : Colors.white,
+                colorBlendMode: light ? null : BlendMode.srcIn,
+                gaplessPlayback: true,
               ),
-            ),
-          ),
+              SizedBox(width: fontSize * 0.35),
+            ] else if (icon != null) ...[
+              Icon(icon, size: fontSize * 1.2, color: fg),
+              SizedBox(width: fontSize * 0.35),
+            ],
+            Text(label, maxLines: 1, style: style),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Headline text with a thick ink outline and a hard drop shadow.
+/// Headline with stroke. Default white stroke for sticker titles.
 class OutlinedText extends StatelessWidget {
   const OutlinedText(
     this.text, {
     required this.size,
     required this.color,
     this.stroke,
+    this.strokeColor = Colors.white,
+    this.fontFamily,
+    this.softShadow = true,
     this.textAlign = TextAlign.center,
     super.key,
   });
@@ -227,14 +179,21 @@ class OutlinedText extends StatelessWidget {
   final double size;
   final Color color;
   final double? stroke;
+  final Color strokeColor;
+  final String? fontFamily;
+  final bool softShadow;
   final TextAlign textAlign;
 
   @override
   Widget build(BuildContext context) {
     final theme = GameThemeScope.of(context);
     final width = stroke ?? (size * 0.11).clamp(2.0, 9.0);
-    final base = theme.display(size);
+    final base = (fontFamily == theme.numberFont
+            ? theme.number(size)
+            : theme.display(size))
+        .copyWith(fontFamily: fontFamily ?? theme.displayFont);
     return Stack(
+      alignment: Alignment.center,
       children: [
         Text(
           text,
@@ -245,13 +204,16 @@ class OutlinedText extends StatelessWidget {
               ..style = PaintingStyle.stroke
               ..strokeWidth = width
               ..strokeJoin = StrokeJoin.round
-              ..color = theme.ink,
-            shadows: [
-              Shadow(
-                color: theme.ink,
-                offset: Offset(size * 0.05, size * 0.09),
-              ),
-            ],
+              ..color = strokeColor,
+            shadows: softShadow
+                ? [
+                    Shadow(
+                      color: const Color(0x55000000),
+                      offset: Offset(0, size * 0.06),
+                      blurRadius: size * 0.1,
+                    ),
+                  ]
+                : null,
           ),
         ),
         Text(
@@ -265,18 +227,18 @@ class OutlinedText extends StatelessWidget {
   }
 }
 
-/// Round outlined icon button, used for "back" on the menu pages.
+/// Round back button from raster.
 class ComicIconButton extends StatelessWidget {
   const ComicIconButton({
-    required this.icon,
     required this.onPressed,
     required this.tooltip,
+    this.icon,
     this.color,
-    this.size = 44,
+    this.size = 37,
     super.key,
   });
 
-  final IconData icon;
+  final IconData? icon;
   final VoidCallback onPressed;
   final String tooltip;
   final Color? color;
@@ -284,7 +246,6 @@ class ComicIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = GameThemeScope.of(context);
     return Tooltip(
       message: tooltip,
       child: Semantics(
@@ -293,21 +254,18 @@ class ComicIconButton extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onPressed,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: color ?? theme.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: theme.ink, width: theme.outline),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.ink,
-                  offset: Offset(theme.shadow * 0.5, theme.shadow * 0.8),
-                ),
-              ],
+          child: SizedBox(
+            width: size.clamp(48, 56),
+            height: size.clamp(48, 56),
+            child: Center(
+              child: Image.asset(
+                StickerAssets.btnBack,
+                width: size,
+                height: size,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+              ),
             ),
-            child: Icon(icon, color: theme.ink, size: size * 0.5),
           ),
         ),
       ),
@@ -315,48 +273,49 @@ class ComicIconButton extends StatelessWidget {
   }
 }
 
-/// Menu page frame: dotted paper, back button and an outlined title.
+/// Menu page frame: notebook paper, back button and Paytone title.
 class ComicPage extends StatelessWidget {
   const ComicPage({
     required this.title,
     required this.child,
     this.onBack,
+    this.spiral = true,
     super.key,
   });
 
   final String title;
   final Widget child;
   final VoidCallback? onBack;
+  final bool spiral;
 
   @override
   Widget build(BuildContext context) {
     final theme = GameThemeScope.of(context);
     return Scaffold(
       backgroundColor: theme.background,
-      body: DottedBackground(
+      body: NotebookBackground(
+        spiral: spiral,
         child: SafeArea(
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                padding: const EdgeInsets.fromLTRB(12, 8, 16, 4),
                 child: Row(
                   children: [
                     ComicIconButton(
-                      icon: Icons.arrow_back_rounded,
-                      tooltip: MaterialLocalizations.of(context)
-                          .backButtonTooltip,
-                      onPressed:
-                          onBack ?? () => Navigator.of(context).maybePop(),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).backButtonTooltip,
+                      onPressed: onBack ?? () => Navigator.of(context).maybePop(),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: FittedBox(
                         alignment: Alignment.centerLeft,
                         fit: BoxFit.scaleDown,
-                        child: OutlinedText(
+                        child: Text(
                           title,
-                          size: 30,
-                          color: theme.surface,
+                          style: theme.display(24, color: theme.ink),
                         ),
                       ),
                     ),

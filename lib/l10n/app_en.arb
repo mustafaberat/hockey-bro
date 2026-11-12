@@ -28,7 +28,7 @@
       }
     }
   },
-  "rematch": "Rematch",
+  "rematch": "Rematch!",
   "home": "Home",
   "pause": "Pause",
   "paused": "Paused",
@@ -96,7 +96,7 @@
   "youTag": "YOU",
   "menu": "Menu",
   "playAgain": "Play again",
-  "youWinShout": "YOU WIN!",
+  "youWinShout": "You won!",
   "closeOne": "So close!",
   "wonRematch": "{name} won · Rematch?",
   "@wonRematch": {
@@ -106,5 +106,27 @@
       }
     }
   },
-  "bot": "Bot"
+  "bot": "Bot",
+  "you": "YOU",
+  "botLabel": "BOT",
+  "champion": "Champion!",
+  "botWonCaption": "The bot won",
+  "pauseScore": "Blue {blue} – {red} Red",
+  "@pauseScore": {
+    "placeholders": {
+      "blue": { "type": "int" },
+      "red": { "type": "int" }
+    }
+  },
+  "howToDrag": "Drag your mallet.",
+  "howToPush": "Push the puck to the other goal.",
+  "stepDrag": "Drag",
+  "stepPush": "Push",
+  "vsBotBadge": "Vs bot · {level}",
+  "@vsBotBadge": {
+    "placeholders": {
+      "level": { "type": "String" }
+    }
+  },
+  "vs": "VS"
 }

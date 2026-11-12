@@ -187,4 +187,41 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get bot => '봇';
+
+  @override
+  String get you => 'YOU';
+
+  @override
+  String get botLabel => 'BOT';
+
+  @override
+  String get champion => 'Champion!';
+
+  @override
+  String get botWonCaption => 'The bot won';
+
+  @override
+  String pauseScore(int blue, int red) {
+    return 'Blue $blue – $red Red';
+  }
+
+  @override
+  String get howToDrag => 'Drag your mallet.';
+
+  @override
+  String get howToPush => 'Push the puck to the other goal.';
+
+  @override
+  String get stepDrag => 'Drag';
+
+  @override
+  String get stepPush => 'Push';
+
+  @override
+  String vsBotBadge(String level) {
+    return 'Vs bot · $level';
+  }
+
+  @override
+  String get vs => 'VS';
 }

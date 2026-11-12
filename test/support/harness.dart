@@ -38,9 +38,9 @@ Widget harness(AppServices services, Widget home, {Key? key}) {
       locale: services.settings.locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: buildMaterialTheme(GameThemes.arcade),
+      theme: buildMaterialTheme(GameThemes.sticker),
       builder: (context, child) => GameThemeScope(
-        theme: GameThemes.arcade,
+        theme: GameThemes.sticker,
         child: AppScope(services: services, child: child!),
       ),
       home: home,
