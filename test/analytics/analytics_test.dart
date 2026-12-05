@@ -1,6 +1,7 @@
+import 'package:aru_mobile_kit/aru_mobile_kit.dart'
+    show AnalyticsSink, AruAnalytics;
 import 'package:hockey_bro/analytics/analytics_events.dart';
 import 'package:hockey_bro/analytics/analytics_service.dart';
-import 'package:hockey_bro/analytics/analytics_sink.dart';
 import 'package:hockey_bro/analytics/match_analytics.dart';
 import 'package:hockey_bro/engine/robot.dart';
 import 'package:hockey_bro/engine/table.dart';
@@ -120,7 +121,7 @@ void main() {
 
     test('a failing send is swallowed and not retried', () async {
       final sink = FakeSink()..fail = true;
-      final service = AnalyticsService(sink);
+      final service = AnalyticsService(AruAnalytics(sink));
       expect(() => service.logEvent('match_start', {'a': 1}), returnsNormally);
       await _drain();
       sink.fail = false;
@@ -179,8 +180,7 @@ void main() {
       ),
     );
     expect(sink.userId, id);
-    expect(sink.props[AnalyticsUserProps.deviceId], id);
-    expect(sink.events.single.params, {'device_id': id, 'open_count': 1});
+    expect(sink.events.single.params, {'open_count': 1});
 
     final sink2 = FakeSink();
     final second = AnalyticsService();
@@ -231,7 +231,7 @@ void main() {
         final clock = FakeStopwatch();
         final tracker = MatchAnalytics(
           difficulty: Difficulty.hard,
-          service: AnalyticsService(sink),
+          service: AnalyticsService(AruAnalytics(sink)),
           clock: clock,
         );
         tracker.matchStarted(trigger: AnalyticsValues.triggerNew);
@@ -306,7 +306,7 @@ void main() {
       final sink = FakeSink();
       final tracker = MatchAnalytics(
         difficulty: null,
-        service: AnalyticsService(sink),
+        service: AnalyticsService(AruAnalytics(sink)),
       );
       tracker.matchStarted(trigger: AnalyticsValues.triggerNew);
       tracker.matchQuit(
@@ -351,7 +351,7 @@ void main() {
     late FakeSink sink;
     setUp(() {
       sink = FakeSink();
-      AnalyticsService.debugSetInstance(AnalyticsService(sink));
+      AnalyticsService.debugSetInstance(AnalyticsService(AruAnalytics(sink)));
     });
 
     testWidgets(
